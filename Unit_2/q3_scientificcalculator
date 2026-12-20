@@ -1,0 +1,91 @@
+# Name: Soumya Sahu
+# Roll Number: RU-25-11450
+# Unit: 2
+# Question Number: 2.3
+# Title: Fault-Tolerant Scientific Calculator & Logger
+import math
+
+
+class NegativeSqrtError(Exception):
+    """Raised when square root of a negative number is requested."""
+
+
+history = []  # in-memory list of valid calculations
+
+
+def calculate(op, a, b=None):
+    if op == "add":
+        return a + b
+    if op == "sub":
+        return a - b
+    if op == "mul":
+        return a * b
+    if op == "div":
+        return a / b  # may raise ZeroDivisionError
+    if op == "pow":
+        return math.pow(a, b)  # may raise OverflowError
+    if op == "sqrt":
+        if a < 0:
+            raise NegativeSqrtError("Cannot take square root of a negative number")
+        return math.sqrt(a)
+    if op == "log":
+        return math.log(a)  # ValueError for a <= 0
+    if op == "sin":
+        return math.sin(math.radians(a))
+    if op == "cos":
+        return math.cos(math.radians(a))
+    if op == "tan":
+        return math.tan(math.radians(a))
+    raise ValueError(f"Unknown operation '{op}'")
+
+
+BINARY = {"add", "sub", "mul", "div", "pow"}
+UNARY = {"sqrt", "log", "sin", "cos", "tan"}
+
+
+def run_once():
+    op = input("Operation (add/sub/mul/div/pow/sqrt/log/sin/cos/tan, 'history', 'quit'): ").strip().lower()
+    if op == "quit":
+        return False
+    if op == "history":
+        if not history:
+            print("  No calculations yet.")
+        for i, (expr, res) in enumerate(history, 1):
+            print(f"  {i}. {expr} = {res}")
+        return True
+
+    status = "OK"
+    try:
+        a = float(input("  First number: "))
+        b = float(input("  Second number: ")) if op in BINARY else None
+        result = calculate(op, a, b)
+    except ValueError as e:
+        status = "ValueError"
+        print(f"  ValueError: {e}")
+    except ZeroDivisionError:
+        status = "ZeroDivisionError"
+        print("  Error: division by zero is not allowed.")
+    except OverflowError:
+        status = "OverflowError"
+        print("  Error: result too large to compute.")
+    except NegativeSqrtError as e:
+        status = "NegativeSqrtError"
+        print(f"  NegativeSqrtError: {e}")
+    else:
+        expr = f"{op}({a}" + (f", {b})" if b is not None else ")")
+        history.append((expr, result))
+        print(f"  Result: {result}")
+    finally:
+        print(f"  [Audit] status={status}, valid calculations so far={len(history)}")
+    return True
+
+
+def main():
+    print("=== Scientific Calculator ===")
+    while run_once():
+        pass
+    print("Calculator closed.")
+
+
+if __name__ == "__main__":
+    main()
