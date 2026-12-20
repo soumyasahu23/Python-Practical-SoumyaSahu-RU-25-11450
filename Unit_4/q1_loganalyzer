@@ -1,0 +1,79 @@
+# Name: Soumya Sahu
+# Roll Number: RU-25-11450
+# Unit: 4
+# Question Number: 4.1
+# Title: Multi-File Log Analyzer & Report Generator
+import random
+import re
+from collections import Counter
+from datetime import datetime, timedelta
+
+LOG_FILE = "server.log"
+REPORT_FILE = "report.txt"
+AUDIT_FILE = "audit.txt"
+
+
+def generate_log(path, lines=24):
+    """Create a sample server log (write mode)."""
+    random.seed(7)
+    messages = {
+        "INFO": ["User login successful", "Request processed in 120ms", "Cache refreshed",
+                 "Backup completed successfully", "Service started"],
+        "WARNING": ["Disk usage above 80 percent", "Slow response detected", "Retrying database connection"],
+        "ERROR": ["Database connection failed", "Request timeout occurred", "Null pointer in payment module"],
+    }
+    start = datetime(2026, 12, 20, 8, 0, 0)
+    with open(path, "w") as f:
+        for i in range(lines):
+            level = random.choices(["INFO", "WARNING", "ERROR"], weights=[6, 3, 2])[0]
+            ts = (start + timedelta(minutes=7 * i)).strftime("%Y-%m-%d %H:%M:%S")
+            f.write(f"{ts} {level} {random.choice(messages[level])}\n")
+
+
+def analyze(path):
+    total_lines = total_words = total_chars = 0
+    levels = Counter()
+    words = Counter()
+    with open(path, "r") as f:  # read mode
+        for line in f:
+            total_lines += 1
+            total_chars += len(line)
+            tokens = line.split()
+            total_words += len(tokens)
+            if len(tokens) >= 3:
+                levels[tokens[2]] += 1
+                # words from the message only (skip date, time, level)
+                for w in re.findall(r"[a-zA-Z]+", " ".join(tokens[3:]).lower()):
+                    words[w] += 1
+    return total_lines, total_words, total_chars, levels, words
+
+
+def main():
+    generate_log(LOG_FILE)
+    lines, words_n, chars, levels, words = analyze(LOG_FILE)
+
+    top5 = words.most_common(5)
+    with open(REPORT_FILE, "w") as rep:  # write mode
+        rep.write("SERVER LOG ANALYSIS REPORT\n")
+        rep.write("=" * 34 + "\n")
+        rep.write(f"Total lines     : {lines}\n")
+        rep.write(f"Total words     : {words_n}\n")
+        rep.write(f"Total characters: {chars}\n\n")
+        rep.write("Severity counts:\n")
+        for lvl in ("INFO", "WARNING", "ERROR"):
+            rep.write(f"  {lvl:<8}: {levels[lvl]}\n")
+        rep.write("\nTop 5 most frequent words (message text):\n")
+        for rank, (w, c) in enumerate(top5, 1):
+            rep.write(f"  {rank}. {w:<12} {c}\n")
+
+    with open(AUDIT_FILE, "a") as aud:  # append mode
+        aud.write(f"{datetime.now():%Y-%m-%d %H:%M:%S} - analysis executed on {LOG_FILE}, "
+                  f"{lines} lines processed\n")
+
+    with open(REPORT_FILE) as rep:
+        print(rep.read())
+    print(f"Files generated: {LOG_FILE}, {REPORT_FILE}, {AUDIT_FILE}")
+
+
+if __name__ == "__main__":
+    main()
